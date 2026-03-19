@@ -1,8 +1,8 @@
 [project]
 name = "comfyui-instantid-faceswap"
-description = "Implementation of [a/faceswap](https://github.com/nosiu/InstantID-faceswap/tree/main) based on [a/InstantID](https://github.com/InstantID/InstantID) for ComfyUI."
+description = "Implementation of [a/faceswap](https://github.com/nosiu/InstantID_faceswap/tree/main) based on [a/InstantID](https://github.com/InstantID/InstantID) for ComfyUI."
 version = "0.1.0"
-license = { file = "LICENSE.txt" }
+license = { file = "LICENSE" }
 dependencies = ["insightface", "onnxruntime"]
 
 [project.urls]
