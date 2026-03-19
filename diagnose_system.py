@@ -7,6 +7,18 @@ Run this to check your system configuration
 import sys
 import subprocess
 
+
+def get_preferred_onnx_providers(ort):
+    available = set(ort.get_available_providers())
+    providers = []
+
+    if "CUDAExecutionProvider" in available:
+        providers.append("CUDAExecutionProvider")
+    if "CPUExecutionProvider" in available:
+        providers.append("CPUExecutionProvider")
+
+    return providers
+
 def run_command(cmd):
     try:
         result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=5)
@@ -40,7 +52,7 @@ try:
     print(f"\nONNX Runtime: {ort.__version__}")
     print(f"Available providers: {ort.get_available_providers()}")
 except ImportError:
-    print("\n❌ onnxruntime-gpu not installed!")
+    print("\n❌ onnxruntime not installed!")
 
 # InsightFace
 try:
@@ -73,17 +85,21 @@ try:
     import onnxruntime as ort
 
     issues = []
+    providers = get_preferred_onnx_providers(ort)
 
     # Check PyTorch CUDA compatibility
     if torch.cuda.is_available():
         cuda_ver = torch.version.cuda
         if cuda_ver and float(cuda_ver.split('.')[0]) < 11:
             issues.append("⚠️ CUDA version < 11.0 may have compatibility issues")
+        if "CUDAExecutionProvider" not in providers:
+            issues.append("⚠️ PyTorch CUDA is available, but ONNX Runtime CUDA provider is not")
+            issues.append("   InsightFace will run on CPU unless onnxruntime-gpu is installed")
 
     # Check onnxruntime version
     ort_major = int(ort.__version__.split('.')[0])
     ort_minor = int(ort.__version__.split('.')[1])
-    if ort_major == 1 and ort_minor >= 17:
+    if "CUDAExecutionProvider" in providers and ort_major == 1 and ort_minor >= 17:
         issues.append("⚠️ onnxruntime-gpu >= 1.17 may have NaN issues on some systems")
         issues.append("   Try: pip install onnxruntime-gpu==1.16.3")
 
@@ -109,12 +125,13 @@ print("=" * 70)
 print("""
 For best compatibility:
 - PyTorch: >= 2.0 with CUDA 11.8 or 12.1
-- onnxruntime-gpu: 1.16.3 (known stable)
+- onnxruntime for CPU-only / Apple Silicon setups
+- onnxruntime-gpu==1.16.3 for NVIDIA systems that want faster InsightFace
 - insightface: latest
 - NVIDIA Driver: >= 520.0
 
 If you have NaN issues, try:
-1. Downgrade onnxruntime-gpu:
+1. If you want GPU InsightFace on NVIDIA, install or downgrade onnxruntime-gpu:
    pip install onnxruntime-gpu==1.16.3
 
 2. Force float32 precision:
@@ -133,6 +150,7 @@ print("=" * 70)
 try:
     import numpy as np
     import torch
+    import onnxruntime as ort
 
     # Create fake face image
     fake_image = np.random.randint(0, 255, (112, 112, 3), dtype=np.uint8)
@@ -143,7 +161,7 @@ try:
     app = FaceAnalysis(
         name="antelopev2",
         root="models/insightface",
-        providers=["CPUExecutionProvider", "CUDAExecutionProvider"]
+        providers=get_preferred_onnx_providers(ort)
     )
     app.prepare(ctx_id=0, det_size=(640, 640))
 

@@ -3,6 +3,7 @@ import re
 import cv2
 import torch
 import numpy as np
+import onnxruntime as ort
 import folder_paths
 import node_helpers
 import comfy.utils
@@ -18,6 +19,23 @@ folder_paths.folder_names_and_paths["ipadapter"] = ([os.path.join(folder_paths.m
 INSIGHTFACE_PATH = os.path.join(folder_paths.models_dir, "insightface")
 CATEGORY_NAME = "InstantId Faceswap"
 MAX_RESOLUTION = 16384
+
+
+def _get_insightface_providers():
+  available = set(ort.get_available_providers())
+  providers = []
+
+  if "CUDAExecutionProvider" in available:
+    providers.append("CUDAExecutionProvider")
+
+  if "CPUExecutionProvider" in available:
+    providers.append("CPUExecutionProvider")
+
+  if not providers:
+    raise RuntimeError("No compatible ONNX Runtime providers found for InsightFace")
+
+  print(f"[LoadInsightface] Using ONNX providers: {providers}")
+  return providers
 
 
 def _normalize_resampler_state_dict(state_dict):
@@ -563,7 +581,7 @@ class LoadInsightface:
     app = FaceAnalysis(
       name="antelopev2",
       root=INSIGHTFACE_PATH,
-      providers=["CPUExecutionProvider", "CUDAExecutionProvider"]
+      providers=_get_insightface_providers()
     )
     app.prepare(ctx_id=0, det_size=(640, 640))
     return (app,)

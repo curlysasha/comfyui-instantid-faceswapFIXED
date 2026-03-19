@@ -52,6 +52,8 @@ For a node-by-node breakdown and workflow comparison, see `docs/workflow-guide.m
 
 1. Clone or download this repository and put it into **ComfyUI/custom_nodes**
 2. Open commandline in the  **ComfyUI/custom_nodes/comfyui-instantId-faceswap/** folder and type `pip install -r requirements.txt` to install dependencies
+   - This installs CPU-compatible `onnxruntime`, which works well for Apple Silicon and general setups.
+   - On NVIDIA systems, you can optionally install `onnxruntime-gpu` to accelerate InsightFace face detection and embeddings.
 3. Manually download required files and create required folders:
     - [antelopev2 models](https://huggingface.co/DIAMONIK7777/antelopev2/tree/main)
       and put them into **ComfyUI/models/insightface/models/antelopev2** folder
@@ -304,6 +306,7 @@ Since you can use the `Preprocess Image for InstantId` and `Preprocess Image for
 - If you're changing a lot of elements unrelated to the face, it's a good idea to add a second pass focused primarily on the face area to enhance detail.
 - To improve results, you can integrate other extensions such as ControlNet for inpainting, Fooocus inpaint, FaceShaper, Expression Lora, and many more.
 - To understand the relationship between ControlNet and the adapter, check the official paper linked in the instantId repository: https://github.com/instantX-research/InstantID?tab=readme-ov-file
+- If `onnxruntime-gpu` is installed, `Load insightface` now prefers `CUDAExecutionProvider` automatically; otherwise it falls back to CPU.
 
 ## Changelog
 <sub>[About](#comfyui-instantid-faceswap-v010) | [Installation guide](#installation-guide) | [Custom nodes](#custom-nodes) | [Workflows](#workflows) | [Tips](#tips) | [Changelog](#changelog)</sub>
