@@ -1,4 +1,5 @@
 import os
+import re
 import cv2
 import torch
 import numpy as np
@@ -19,24 +20,29 @@ CATEGORY_NAME = "InstantId Faceswap"
 MAX_RESOLUTION = 16384
 
 
-def _upgrade_resampler_state_dict(state_dict):
-  needs_upgrade = any(".norm." in key or ".linear1." in key or ".linear2." in key for key in state_dict.keys())
-  if not needs_upgrade:
+def _normalize_resampler_state_dict(state_dict):
+  has_named_ffn_keys = any(
+    ".norm." in key or ".linear1." in key or ".linear2." in key
+    for key in state_dict.keys()
+  )
+  has_legacy_ffn_keys = any(
+    ".1.0." in key or ".1.1." in key or ".1.3." in key
+    for key in state_dict.keys()
+  )
+
+  if has_named_ffn_keys or not has_legacy_ffn_keys:
     return state_dict
 
-  upgraded = state_dict.__class__()
+  normalized = state_dict.__class__()
   for key, value in state_dict.items():
     new_key = key
-    new_key = new_key.replace(".1.norm.", ".1.0.")
-    new_key = new_key.replace(".1.linear1.1.", ".1.1.")
-    new_key = new_key.replace(".1.linear1.3.", ".1.3.")
-    new_key = new_key.replace(".1.linear1.", ".1.1.")
-    new_key = new_key.replace(".1.linear2.3.", ".1.3.")
-    new_key = new_key.replace(".1.linear2.", ".1.3.")
-    upgraded[new_key] = value
+    new_key = re.sub(r"(layers\.\d+\.1)\.0\.", r"\1.norm.", new_key)
+    new_key = re.sub(r"(layers\.\d+\.1)\.1\.", r"\1.linear1.", new_key)
+    new_key = re.sub(r"(layers\.\d+\.1)\.3\.", r"\1.linear2.", new_key)
+    normalized[new_key] = value
 
-  print("[LoadInstantIdAdapter] Upgraded resampler state dict to legacy format.")
-  return upgraded
+  print("[LoadInstantIdAdapter] Converted legacy resampler keys to current format.")
+  return normalized
 
 
 #==============================================================================
@@ -238,7 +244,7 @@ class LoadInstantIdAdapter:
       output_dim=2048,
       ff_mult=4
     )
-    image_proj_state = _upgrade_resampler_state_dict(model["image_proj"])
+    image_proj_state = _normalize_resampler_state_dict(model["image_proj"])
     resampler.load_state_dict(image_proj_state)
 
     # Convert resampler to float32 for numerical stability
@@ -464,6 +470,7 @@ class PreprocessImageAdvanced:
         pad_top, pad_right, pad_bottom, pad_left, insightface = None
     ):
 
+    control_image = None
     p_x1, p_y1, p_x2, p_y2 = get_mask_bbox_with_padding(mask.squeeze(0), pad_top, pad_right, pad_bottom, pad_left)
     mask = mask[:, p_y1:p_y2, p_x1:p_x2]
     image = image[:, p_y1:p_y2, p_x1:p_x2]
