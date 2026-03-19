@@ -31,13 +31,16 @@
 
 ---
 
-<sub>[About](#comfyui-instantid-faceswap-v010) | [Installation guide](#installation-guide) | [Custom nodes](#custom-nodes) | [Workflows](#workflows) | [Tips](#tips) | [Changelog](#changelog)</sub>
+<sub>[About](#comfyui-instantid-faceswap-v010) | [Installation guide](#installation-guide) | [Custom nodes](#custom-nodes) | [Workflows](#workflows) | [Workflow guide](docs/workflow-guide.md) | [Tips](#tips) | [Changelog](#changelog)</sub>
 
 Implementation of [faceswap](https://github.com/nosiu/InstantID-faceswap/tree/main) based on [InstantID](https://github.com/InstantID/InstantID) for ComfyUI.
 </br>
 **Works ONLY with SDXL checkpoints**
 </br>
 </br>
+
+For a node-by-node breakdown and workflow comparison, see `docs/workflow-guide.md`.
+
 ![image](https://github.com/user-attachments/assets/0c97dccf-ac8a-43f7-b50b-8bbf7ed81049)
 
 ![image](https://github.com/user-attachments/assets/bbc88aaf-fba4-43f1-80ea-fece379308db)
@@ -349,4 +352,3 @@ For example, you can now draw your own KPS, enabling both text-to-image and imag
 
 - ### 0.0.1 (01.02.2024)
   - Progress bar and latent preview added for generation node
-
